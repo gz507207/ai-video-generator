@@ -1,0 +1,50 @@
+name: Generate Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: 'Video description (English)'
+        required: true
+        type: string
+      motion_bucket_id:
+        description: 'Motion intensity (0-255)'
+        required: false
+        default: '127'
+        type: string
+      num_frames:
+        description: 'Number of frames (16-25)'
+        required: false
+        default: '14'
+        type: string
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+          pip install diffusers transformers accelerate pillow opencv-python
+
+      - name: Generate video
+        run: python generate.py
+        env:
+          PROMPT: ${{ github.event.inputs.prompt }}
+          MOTION_BUCKET_ID: ${{ github.event.inputs.motion_bucket_id }}
+          NUM_FRAMES: ${{ github.event.inputs.num_frames }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-video
+          path: output.mp4
+          retention-days: 7
